@@ -1,0 +1,18 @@
+{
+  "name": "cue-hall-lab",
+  "description": "A backstage walk from the side door to the entrance.",
+  "version": "1.6.1",
+  "license": "MIT",
+  "type": "module",
+  "main": "index.js",
+  "dependencies": {
+    "ngraph.graph": "20.1.0"
+  },
+  "devDependencies": {
+    "vite": "7.3.6",
+    "vitest": "3.2.7"
+  },
+  "scripts": {
+    "test": "vitest run"
+  }
+}
