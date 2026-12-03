@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>cue-hall-lab · 后台廊桥路线图</title>
+    <style>
+      :root {
+        --ink: #0f172a;
+        --muted: #64748b;
+        --line: #e2e8f0;
+        --step: #ea580c;
+        --weight: #1d4ed8;
+        --blocked: #15803d;
+        --paper: #f8fafc;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC",
+          "Microsoft YaHei", sans-serif;
+        line-height: 1.6;
+      }
+
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 32px 20px 56px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(24px, 4vw, 38px);
+        letter-spacing: 0.02em;
+      }
+
+      .subtitle {
+        margin: 0 0 24px;
+        color: var(--muted);
+        max-width: 820px;
+      }
+
+      .panel {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: 0 12px 34px rgba(15, 23, 42, 0.06);
+        padding: 20px;
+        margin-bottom: 22px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+
+      .controls label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #f8fafc;
+        font-size: 14px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .controls input { accent-color: var(--ink); }
+
+      .swatch {
+        width: 22px;
+        height: 6px;
+        border-radius: 999px;
+        display: inline-block;
+      }
+
+      .swatch.step { background: var(--step); }
+      .swatch.weight { background: var(--weight); }
+      .swatch.blocked { background: var(--blocked); }
+      .swatch.base { background: #cbd5e1; }
+
+      svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .edge-track {
+        stroke: #cbd5e1;
+        stroke-width: 12;
+        stroke-linecap: round;
+      }
+
+      .route-step {
+        stroke: var(--step);
+        stroke-width: 8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.72;
+      }
+
+      .route-weight {
+        stroke: var(--weight);
+        stroke-width: 4.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .route-blocked {
+        stroke: var(--blocked);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 13 8;
+      }
+
+      .edge-weight {
+        font-size: 15px;
+        font-weight: 700;
+        fill: #334155;
+        paint-order: stroke;
+        stroke: #fff;
+        stroke-width: 5px;
+        stroke-linejoin: round;
+      }
+
+      .station-name {
+        font-size: 19px;
+        font-weight: 800;
+        fill: var(--ink);
+        paint-order: stroke;
+        stroke: #fff;
+        stroke-width: 5px;
+        stroke-linejoin: round;
+      }
+
+      .station-coord {
+        font-size: 12px;
+        font-weight: 600;
+        fill: var(--muted);
+        paint-order: stroke;
+        stroke: #fff;
+        stroke-width: 4px;
+        stroke-linejoin: round;
+      }
+
+      .direction-arrow {
+        fill: #0f172a;
+        stroke: #fff;
+        stroke-width: 1.4;
+        stroke-linejoin: round;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px 18px;
+      }
+
+      .card h2 {
+        margin: 0 0 8px;
+        font-size: 17px;
+      }
+
+      .card .route {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 14px;
+        word-break: break-all;
+        margin: 6px 0;
+      }
+
+      .card .cost {
+        margin: 8px 0 0;
+        font-weight: 800;
+      }
+
+      .card.step-card { border-top: 5px solid var(--step); }
+      .card.weight-card { border-top: 5px solid var(--weight); }
+      .card.blocked-card { border-top: 5px solid var(--blocked); }
+      .card.reverse-card { border-top: 5px solid #94a3b8; }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border-radius: 16px;
+        overflow: hidden;
+        font-size: 14px;
+      }
+
+      th, td {
+        padding: 11px 12px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background: #f1f5f9;
+        font-size: 13px;
+        letter-spacing: 0.03em;
+      }
+
+      tr:last-child td { border-bottom: 0; }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        background: #f1f5f9;
+        border-radius: 6px;
+        padding: 2px 6px;
+        white-space: nowrap;
+      }
+
+      .note {
+        color: var(--muted);
+        font-size: 14px;
+        margin: 14px 0 0;
+      }
+
+      @media (max-width: 640px) {
+        .panel { padding: 12px; }
+        .controls label { font-size: 13px; padding: 7px 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>cue-hall-lab：候场廊桥的两条走法</h1>
+      <p class="subtitle">
+        六个站位、七条单向边。橙色宽线是按步数得到的四站侧廊（边权合计 13）；
+        蓝色核心线是只按边权得到的五站高台路线（合计 8）。两条路线在“门 → 廊”共用第一段。
+      </p>
+
+      <section class="panel" aria-label="路线图控制">
+        <div class="controls">
+          <label><input id="toggle-step" type="checkbox" checked /><span class="swatch step"></span>按步数四站 · 13</label>
+          <label><input id="toggle-weight" type="checkbox" checked /><span class="swatch weight"></span>按边权五站 · 8</label>
+          <label><input id="toggle-blocked" type="checkbox" /><span class="swatch blocked"></span>封台→场后六站 · 9</label>
+          <label><input id="toggle-labels" type="checkbox" checked />边权标注</label>
+          <label><input id="toggle-arrows" type="checkbox" checked />方向箭头</label>
+          <label><span class="swatch base"></span>未选中的廊桥边</label>
+        </div>
+
+        <svg viewBox="0 0 760 390" role="img" aria-labelledby="svg-title svg-desc">
+          <title id="svg-title">门、廊、梯、台、侧、场六个站位的有向廊桥图</title>
+          <desc id="svg-desc">橙色路线为场、侧、廊、门四站；蓝色路线为场、台、梯、廊、门五站；绿色虚线为封住台到场后的六站路线。</desc>
+
+          <!-- 灰色底图：七条有向边 -->
+          <g id="base-edges">
+            <line class="edge-track" x1="70" y1="300" x2="262" y2="300" />
+            <line class="edge-track" x1="262" y1="300" x2="262" y2="90" />
+            <line class="edge-track" x1="262" y1="90" x2="502" y2="90" />
+            <line class="edge-track" x1="502" y1="90" x2="694" y2="300" />
+            <line class="edge-track" x1="262" y1="300" x2="502" y2="300" />
+            <line class="edge-track" x1="502" y1="300" x2="694" y2="300" />
+            <line class="edge-track" x1="502" y1="90" x2="502" y2="300" />
+          </g>
+
+          <!-- 按步数：门→廊→侧→场；接口返回顺序为场、侧、廊、门 -->
+          <g id="route-step">
+            <polyline class="route-step" points="70,300 262,300 502,300 694,300" />
+          </g>
+
+          <!-- 按边权：门→廊→梯→台→场；接口返回顺序为场、台、梯、廊、门 -->
+          <g id="route-weight">
+            <polyline class="route-weight" points="70,300 262,300 262,90 502,90 694,300" />
+          </g>
+
+          <!-- 封住台→场：门→廊→梯→台→侧→场 -->
+          <g id="route-blocked" style="display: none">
+            <polyline class="route-blocked" points="70,300 262,300 262,90 502,90 502,300 694,300" />
+          </g>
+
+          <!-- 每条边中点的方向箭头 -->
+          <g id="direction-arrows">
+            <polygon class="direction-arrow" points="-7,-5 7,0 -7,5" transform="translate(166 300) rotate(0)" />
+            <polygon class="direction-arrow" points="-7,-5 7,0 -7,5" transform="translate(262 195) rotate(-90)" />
+            <polygon class="direction-arrow" points="-7,-5 7,0 -7,5" transform="translate(382 90) rotate(0)" />
+            <polygon class="direction-arrow" points="-7,-5 7,0 -7,5" transform="translate(598 195) rotate(47.56)" />
+            <polygon class="direction-arrow" points="-7,-5 7,0 -7,5" transform="translate(382 300) rotate(0)" />
+            <polygon class="direction-arrow" points="-7,-5 7,0 -7,5" transform="translate(598 300) rotate(0)" />
+            <polygon class="direction-arrow" points="-7,-5 7,0 -7,5" transform="translate(502 195) rotate(90)" />
+          </g>
+
+          <!-- 边权标注 -->
+          <g id="edge-labels">
+            <text class="edge-weight" x="166" y="282" text-anchor="middle">2</text>
+            <text class="edge-weight" x="244" y="200" text-anchor="end">2</text>
+            <text class="edge-weight" x="382" y="72" text-anchor="middle">2</text>
+            <text class="edge-weight" x="616" y="181" text-anchor="start">2</text>
+            <text class="edge-weight" x="382" y="323" text-anchor="middle">9</text>
+            <text class="edge-weight" x="598" y="323" text-anchor="middle">2</text>
+            <text class="edge-weight" x="520" y="200" text-anchor="start">1</text>
+          </g>
+
+          <!-- 站位 -->
+          <g id="stations">
+            <circle cx="70" cy="300" r="10" fill="#fff" stroke="#0f172a" stroke-width="3" />
+            <text class="station-name" x="70" y="329" text-anchor="middle">门</text>
+            <text class="station-coord" x="70" y="347" text-anchor="middle">(0, 0)</text>
+
+            <circle cx="262" cy="300" r="10" fill="#fff" stroke="#0f172a" stroke-width="3" />
+            <text class="station-name" x="262" y="329" text-anchor="middle">廊</text>
+            <text class="station-coord" x="262" y="347" text-anchor="middle">(4, 0)</text>
+
+            <circle cx="262" cy="90" r="10" fill="#fff" stroke="#0f172a" stroke-width="3" />
+            <text class="station-name" x="262" y="68" text-anchor="middle">梯</text>
+            <text class="station-coord" x="262" y="50" text-anchor="middle">(4, 3)</text>
+
+            <circle cx="502" cy="90" r="10" fill="#fff" stroke="#0f172a" stroke-width="3" />
+            <text class="station-name" x="502" y="68" text-anchor="middle">台</text>
+            <text class="station-coord" x="502" y="50" text-anchor="middle">(9, 3)</text>
+
+            <circle cx="502" cy="300" r="10" fill="#fff" stroke="#0f172a" stroke-width="3" />
+            <text class="station-name" x="502" y="329" text-anchor="middle">侧</text>
+            <text class="station-coord" x="502" y="347" text-anchor="middle">(9, 0)</text>
+
+            <circle cx="694" cy="300" r="12" fill="#0f172a" stroke="#fff" stroke-width="3" />
+            <text class="station-name" x="694" y="329" text-anchor="middle">场</text>
+            <text class="station-coord" x="694" y="347" text-anchor="middle">(13, 0)</text>
+          </g>
+        </svg>
+      </section>
+
+      <section class="cards" aria-label="路线结果">
+        <article class="card step-card">
+          <h2>按步数：四站</h2>
+          <p class="route">接口返回：<code>["场","侧","廊","门"]</code></p>
+          <p class="route">实际行走：<code>门 → 廊 → 侧 → 场</code></p>
+          <p class="cost">边权：2 + 9 + 2 = 13</p>
+        </article>
+
+        <article class="card weight-card">
+          <h2>按边权：五站</h2>
+          <p class="route">接口返回：<code>["场","台","梯","廊","门"]</code></p>
+          <p class="route">实际行走：<code>门 → 廊 → 梯 → 台 → 场</code></p>
+          <p class="cost">边权：2 + 2 + 2 + 2 = 8（比 13 少 5）</p>
+        </article>
+
+        <article class="card blocked-card">
+          <h2>封住台 → 场：六站</h2>
+          <p class="route">接口返回：<code>["场","侧","台","梯","廊","门"]</code></p>
+          <p class="route">实际行走：<code>门 → 廊 → 梯 → 台 → 侧 → 场</code></p>
+          <p class="cost">边权：2 + 2 + 2 + 1 + 2 = 9</p>
+        </article>
+
+        <article class="card reverse-card">
+          <h2>保持单向：场 → 门</h2>
+          <p class="route">
+            <code>aStar(graph, { oriented: true }).find("场", "门")</code>
+          </p>
+          <p class="cost">返回 <code>[]</code>，一个站也没有。</p>
+        </article>
+      </section>
+
+      <section class="panel" aria-label="估计距离核对">
+        <table>
+          <thead>
+            <tr>
+              <th>到站“场”的估计</th>
+              <th>门</th>
+              <th>廊</th>
+              <th>梯</th>
+              <th>台</th>
+              <th>侧</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>横竖距离 L1</td>
+              <td>13</td>
+              <td>9</td>
+              <td>12</td>
+              <td>7</td>
+              <td>4</td>
+            </tr>
+            <tr>
+              <td>直线距离 L2</td>
+              <td>13</td>
+              <td>9</td>
+              <td>9.486832980505138</td>
+              <td>5</td>
+              <td>4</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">
+          只朝估计更近的下一站走时，L1 与 L2 都得到 <code>门 → 廊 → 侧 → 场</code>：
+          在廊的两个出边中，侧到场的估计（L1/L2 都是 4）近于梯到场（L1=12，L2≈9.4868）。
+        </p>
+      </section>
+    </main>
+
+    <script>
+      const bindings = [
+        ['toggle-step', 'route-step'],
+        ['toggle-weight', 'route-weight'],
+        ['toggle-blocked', 'route-blocked'],
+        ['toggle-labels', 'edge-labels'],
+        ['toggle-arrows', 'direction-arrows'],
+      ];
+
+      for (const [inputId, groupId] of bindings) {
+        const input = document.getElementById(inputId);
+        const group = document.getElementById(groupId);
+        const update = () => {
+          group.style.display = input.checked ? '' : 'none';
+        };
+        input.addEventListener('change', update);
+        update();
+      }
+    </script>
+  </body>
+</html>
